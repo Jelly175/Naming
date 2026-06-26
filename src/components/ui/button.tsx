@@ -9,13 +9,13 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "bg-brand text-white shadow-card shadow-orange-900/10 hover:bg-brand-strong focus-visible:outline-brand",
+          "bg-brand text-white shadow-card shadow-slate-950/10 hover:bg-brand-strong focus-visible:outline-brand",
         premium:
-          "bg-slate-950 text-white shadow-float shadow-slate-950/20 hover:bg-slate-800 focus-visible:outline-slate-950",
+          "bg-gradient-to-r from-navy to-brand text-white shadow-float shadow-slate-950/20 hover:from-brand-strong hover:to-navy focus-visible:outline-slate-950",
         secondary:
           "bg-surface-soft text-brand-ink hover:bg-brand-100 focus-visible:outline-brand",
         outline:
-          "border border-border-soft bg-white text-brand-ink hover:bg-surface-soft focus-visible:outline-brand",
+          "border border-border-soft bg-white/80 text-brand-ink hover:bg-surface-soft focus-visible:outline-brand",
         ghost:
           "bg-transparent text-slate-700 hover:bg-slate-100 focus-visible:outline-slate-500",
       },

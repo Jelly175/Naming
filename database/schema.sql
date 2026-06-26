@@ -167,3 +167,127 @@ CREATE TABLE consultations (
     FOREIGN KEY (user_id) REFERENCES users (id)
     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE customers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NULL,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  city VARCHAR(120) NULL,
+  source VARCHAR(80) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_customers_email_phone (email, phone),
+  KEY idx_customers_created (created_at),
+  KEY idx_customers_phone (phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE orders (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_number VARCHAR(40) NOT NULL,
+  customer_id BIGINT UNSIGNED NOT NULL,
+  package_id VARCHAR(40) NOT NULL,
+  package_name VARCHAR(80) NOT NULL,
+  amount_paise INT UNSIGNED NOT NULL,
+  currency CHAR(3) NOT NULL DEFAULT 'INR',
+  status ENUM('DRAFT', 'PAYMENT_PENDING', 'PAID', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED', 'REFUNDED') NOT NULL DEFAULT 'PAYMENT_PENDING',
+  report_status ENUM('NOT_STARTED', 'WRITING', 'READY', 'DELIVERED', 'REVISION_REQUESTED') NOT NULL DEFAULT 'NOT_STARTED',
+  pdf_url VARCHAR(500) NULL,
+  delivery_status ENUM('PENDING', 'SENT', 'FAILED') NOT NULL DEFAULT 'PENDING',
+  email_status ENUM('PENDING', 'SENT', 'FAILED') NOT NULL DEFAULT 'PENDING',
+  whatsapp_status ENUM('PENDING', 'SENT', 'FAILED') NOT NULL DEFAULT 'PENDING',
+  recommended_package_id VARCHAR(40) NULL,
+  event_id VARCHAR(120) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_orders_order_number (order_number),
+  KEY idx_orders_status_created (status, created_at),
+  KEY idx_orders_report_status (report_status, created_at),
+  KEY idx_orders_customer_created (customer_id, created_at),
+  CONSTRAINT fk_orders_customer
+    FOREIGN KEY (customer_id) REFERENCES customers (id)
+    ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE wizard_answers (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  customer_id BIGINT UNSIGNED NULL,
+  order_id BIGINT UNSIGNED NULL,
+  session_id VARCHAR(120) NOT NULL,
+  question VARCHAR(120) NOT NULL,
+  answer JSON NOT NULL,
+  step_index TINYINT UNSIGNED NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_wizard_answers_session (session_id),
+  KEY idx_wizard_answers_order (order_id),
+  CONSTRAINT fk_wizard_answers_customer
+    FOREIGN KEY (customer_id) REFERENCES customers (id)
+    ON DELETE SET NULL,
+  CONSTRAINT fk_wizard_answers_order
+    FOREIGN KEY (order_id) REFERENCES orders (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE reports (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_id BIGINT UNSIGNED NOT NULL,
+  status ENUM('NOT_STARTED', 'WRITING', 'READY', 'DELIVERED', 'REVISION_REQUESTED') NOT NULL DEFAULT 'NOT_STARTED',
+  pdf_url VARCHAR(500) NULL,
+  notes TEXT NULL,
+  generated_at TIMESTAMP NULL,
+  delivered_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_reports_status_created (status, created_at),
+  CONSTRAINT fk_reports_order
+    FOREIGN KEY (order_id) REFERENCES orders (id)
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE testimonials (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  parent_name VARCHAR(120) NOT NULL,
+  location VARCHAR(120) NULL,
+  rating TINYINT UNSIGNED NOT NULL DEFAULT 5,
+  quote TEXT NOT NULL,
+  image_url VARCHAR(500) NULL,
+  video_url VARCHAR(500) NULL,
+  is_published BOOLEAN NOT NULL DEFAULT FALSE,
+  display_order INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_testimonials_published (is_published, display_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE admin_users (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  email VARCHAR(190) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  full_name VARCHAR(120) NULL,
+  role VARCHAR(40) NOT NULL DEFAULT 'admin',
+  last_login_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_admin_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE payments
+  ADD COLUMN customer_id BIGINT UNSIGNED NULL AFTER user_id,
+  ADD COLUMN order_id BIGINT UNSIGNED NULL AFTER customer_id,
+  ADD COLUMN razorpay_signature VARCHAR(255) NULL AFTER razorpay_payment_id,
+  ADD COLUMN event_id VARCHAR(120) NULL AFTER receipt,
+  ADD KEY idx_payments_customer_status (customer_id, status),
+  ADD KEY idx_payments_order_status (order_id, status),
+  ADD CONSTRAINT fk_payments_customer
+    FOREIGN KEY (customer_id) REFERENCES customers (id)
+    ON DELETE SET NULL,
+  ADD CONSTRAINT fk_payments_order
+    FOREIGN KEY (order_id) REFERENCES orders (id)
+    ON DELETE SET NULL;

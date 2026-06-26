@@ -1,7 +1,7 @@
 import "server-only";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
-import { getServerEnv, type ServerEnv } from "@/config/env";
+import { getServerEnv, requireDatabaseUrl, type ServerEnv } from "@/config/env";
 import {
   PrismaClient,
   type PrismaClient as PrismaClientInstance,
@@ -21,7 +21,7 @@ const globalForPrisma = globalThis as GlobalWithPrisma;
 let prismaClient: PrismaClientInstance | undefined = globalForPrisma.__naamlyPrisma;
 
 function createPoolConfig(env: ServerEnv): MariaDbPoolConfig {
-  const url = new URL(env.DATABASE_URL);
+  const url = new URL(requireDatabaseUrl());
   const database = url.pathname.replace(/^\//, "");
 
   return {
@@ -72,7 +72,7 @@ export async function disconnectDb() {
 
 export function getDatabaseConnectionInfo() {
   const env = getServerEnv();
-  const url = new URL(env.DATABASE_URL);
+  const url = new URL(requireDatabaseUrl());
 
   return {
     host: url.hostname,
